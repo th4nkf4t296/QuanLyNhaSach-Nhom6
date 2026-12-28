@@ -1,0 +1,29 @@
+<UserControl x:Class="Nhom6_QuanLyNhaSach.Views.UCReportNangCao"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cr="clr-namespace:SAPBusinessObjects.WPF.Viewer;assembly=SAPBusinessObjects.WPF.Viewer"
+             Background="White">
+    <Grid Background="#F5F6FA">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="White" Padding="15" BorderBrush="#DCDDE1" BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button x:Name="btn_showreport" Content="HIỂN THỊ BÁO CÁO NÂNG CAO" Click="btn_showreport_Click"
+                        Padding="25,10" Background="#27AE60" Foreground="White" FontWeight="Bold" FontSize="14" Cursor="Hand">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="4"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <cr:CrystalReportsViewer Grid.Row="1" x:Name="report1" 
+                                 ShowToggleSidePanelButton="False" 
+                                 ToggleSidePanel="None"/>
+    </Grid>
+</UserControl>

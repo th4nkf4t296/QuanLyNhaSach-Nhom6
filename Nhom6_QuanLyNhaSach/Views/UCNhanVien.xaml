@@ -1,0 +1,141 @@
+<UserControl x:Class="Nhom6_QuanLyNhaSach.Views.UCNhanVien"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:Nhom6_QuanLyNhaSach.Views"
+             xmlns:viewmodels="clr-namespace:Nhom6_QuanLyNhaSach.ViewModels"
+             mc:Ignorable="d" 
+             d:DesignHeight="700" d:DesignWidth="1000">
+    <UserControl.DataContext>
+        <viewmodels:NhanVienViewModel/>
+    </UserControl.DataContext>
+    
+    <Grid Background="Transparent" Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        
+        <!-- Thanh Tìm Kiếm -->
+        <Border Grid.Row="0" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="15" Margin="0,0,0,15" Background="White">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Tìm kiếm:" FontWeight="Bold" Foreground="#1E293B" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <TextBox Width="250" Text="{Binding TuKhoaTimKiem, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,20,0" Padding="8" BorderBrush="#CBD5E1" ToolTip="Nhập Tên, SĐT, Mã NV"/>
+                <Button Content="Tìm" Command="{Binding TimKiemCommand}" Width="100" Padding="8" Background="#3B82F6" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand">
+                    <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- Nội dung chính: Lưới và Form nhập liệu -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="6.5*"/>
+                <ColumnDefinition Width="3.5*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- DataGrid hiển thị nhân viên -->
+            <Border Grid.Column="0" Background="White" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1" Margin="0,0,15,0">
+                <DataGrid ItemsSource="{Binding DanhSachNhanVien}" SelectedItem="{Binding SelectedNhanVien}"
+                          AutoGenerateColumns="False" IsReadOnly="True" Margin="10" Background="White" RowHeight="35" HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E2E8F0" BorderBrush="#E2E8F0" BorderThickness="1">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Mã NV" Binding="{Binding MaNhanVien}" Width="80"/>
+                        <DataGridTextColumn Header="Họ Tên" Binding="{Binding HoTen}" Width="150"/>
+                        <DataGridTextColumn Header="Giới tính" Binding="{Binding GioiTinh}" Width="80"/>
+                        <DataGridTextColumn Header="SĐT" Binding="{Binding SoDienThoai}" Width="100"/>
+                        <DataGridTextColumn Header="Tài khoản" Binding="{Binding TenDangNhap}" Width="100"/>
+                        <DataGridTextColumn Header="Vai Trò" Binding="{Binding VaiTro.TenVaiTro}" Width="120"/>
+                        <DataGridCheckBoxColumn Header="Hoạt động" Binding="{Binding TrangThai}" Width="80"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+
+            <!-- Form Nhập liệu (đáp ứng Rubric 3: đa dạng control) -->
+            <Border Grid.Column="1" Background="White" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1" Padding="15">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="THÔNG TIN NHÂN VIÊN" FontWeight="Bold" FontSize="16" Foreground="#1E293B" Margin="0,0,0,15" HorizontalAlignment="Center"/>
+                        
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="110"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Mã NV" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,0,12"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding MaNhanVien, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsEditMode}" Margin="0,0,0,12" Padding="8" BorderBrush="#CBD5E1"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Họ Tên" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,0,12"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding HoTen, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" Padding="8" BorderBrush="#CBD5E1"/>
+
+                            <!-- RadioButton cho Giới tính -->
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Giới tính" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,0,12"/>
+                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,12" VerticalAlignment="Center">
+                                <RadioButton Content="Nam" IsChecked="{Binding IsMale, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,15,0"/>
+                                <RadioButton Content="Nữ" IsChecked="{Binding IsFemale, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+
+                            <!-- DatePicker cho Ngày sinh -->
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Ngày sinh" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,0,12"/>
+                            <DatePicker Grid.Row="3" Grid.Column="1" SelectedDate="{Binding NgaySinh, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" Padding="4"/>
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="SĐT" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,0,12"/>
+                            <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding SoDienThoai, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" Padding="8" BorderBrush="#CBD5E1"/>
+
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Địa chỉ" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,0,12"/>
+                            <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding DiaChi, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" Padding="8" BorderBrush="#CBD5E1"/>
+
+                            <!-- ComboBox cho Vai trò -->
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Vai trò" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,0,12"/>
+                            <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding DanhSachVaiTro}" SelectedItem="{Binding SelectedVaiTro}" DisplayMemberPath="TenVaiTro" Margin="0,0,0,12" Padding="5"/>
+
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Tài khoản" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,0,12"/>
+                            <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding TenDangNhap, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" Padding="8" BorderBrush="#CBD5E1"/>
+
+                            <TextBlock Grid.Row="8" Grid.Column="0" Text="Mật khẩu" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,0,12"/>
+                            <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding MatKhauMoi, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" Padding="8" BorderBrush="#CBD5E1" ToolTip="Nhập mật khẩu mới. Bỏ trống nếu không muốn đổi."/>
+
+                            <!-- CheckBox cho Trạng thái -->
+                            <TextBlock Grid.Row="9" Grid.Column="0" Text="Trạng thái" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,0,12"/>
+                            <CheckBox Grid.Row="9" Grid.Column="1" Content="Đang làm việc" IsChecked="{Binding TrangThai, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" VerticalAlignment="Center"/>
+                        </Grid>
+                        
+                        <Grid Margin="0,15,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Content="Thêm" Command="{Binding AddCommand}" Margin="2" Padding="8" Background="#10B981" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand">
+                                <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                            </Button>
+                            <Button Grid.Column="1" Content="Sửa" Command="{Binding UpdateCommand}" Margin="2" Padding="8" Background="#3B82F6" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand">
+                                <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                            </Button>
+                            <Button Grid.Column="2" Content="Xóa" Command="{Binding DeleteCommand}" Margin="2" Padding="8" Background="#EF4444" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand">
+                                <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                            </Button>
+                            <Button Grid.Column="3" Content="Làm Mới" Command="{Binding ClearFormCommand}" Margin="2" Padding="8" Background="#64748B" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand">
+                                <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

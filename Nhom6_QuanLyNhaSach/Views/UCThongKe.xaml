@@ -1,0 +1,85 @@
+<UserControl x:Class="Nhom6_QuanLyNhaSach.Views.UCThongKe"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Nhom6_QuanLyNhaSach.ViewModels"
+             Background="White">
+
+    <UserControl.DataContext>
+        <vm:ThongKeViewModel/>
+    </UserControl.DataContext>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Bộ lọc -->
+        <Border Grid.Row="0" Background="#F8FAFC" Padding="15" CornerRadius="8" Margin="0,0,0,20">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Từ ngày:" FontWeight="Bold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <DatePicker SelectedDate="{Binding TuNgay}" Width="150" Margin="0,0,20,0"/>
+                
+                <TextBlock Text="Đến ngày:" FontWeight="Bold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <DatePicker SelectedDate="{Binding DenNgay}" Width="150" Margin="0,0,20,0"/>
+                
+                <Button Content="Xem Thống Kê" Command="{Binding ThongKeCommand}" Padding="15,8" Background="#3B82F6" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand">
+                    <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="4"/></Style></Button.Resources>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- Tổng quan -->
+        <Grid Grid.Row="1" Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="#10B981" Padding="20" CornerRadius="8" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="TỔNG SỐ HÓA ĐƠN" Foreground="#D1FAE5" FontWeight="Bold" FontSize="14"/>
+                    <TextBlock Text="{Binding TongSoHoaDon}" Foreground="White" FontWeight="Bold" FontSize="36" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Background="#3B82F6" Padding="20" CornerRadius="8" Margin="10,0,0,0">
+                <StackPanel>
+                    <TextBlock Text="TỔNG DOANH THU" Foreground="#DBEAFE" FontWeight="Bold" FontSize="14"/>
+                    <TextBlock Text="{Binding TongDoanhThuKy, StringFormat='{}{0:N0} VNĐ'}" Foreground="White" FontWeight="Bold" FontSize="36" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Chi tiết -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="4*"/>
+                <ColumnDefinition Width="6*"/>
+            </Grid.ColumnDefinitions>
+
+            <GroupBox Header="Doanh thu theo ngày" Margin="0,0,10,0" FontWeight="Bold" Foreground="#1E293B">
+                <DataGrid ItemsSource="{Binding DS_DoanhThuNgay}" AutoGenerateColumns="False" IsReadOnly="True" Background="White" RowHeight="35">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Ngày" Binding="{Binding Ngay}" Width="*"/>
+                        <DataGridTextColumn Header="Số HD" Binding="{Binding SoHoaDon}" Width="*"/>
+                        <DataGridTextColumn Header="Doanh thu" Binding="{Binding TongDoanhThu, StringFormat='{}{0:N0}'}" Width="1.5*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </GroupBox>
+
+            <GroupBox Header="Danh sách Hóa đơn bán" Grid.Column="1" Margin="10,0,0,0" FontWeight="Bold" Foreground="#1E293B">
+                <DataGrid ItemsSource="{Binding DS_HoaDon}" AutoGenerateColumns="False" IsReadOnly="True" Background="White" RowHeight="35">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Mã HĐ" Binding="{Binding MaHDB}" Width="1.5*"/>
+                        <DataGridTextColumn Header="Ngày Bán" Binding="{Binding NgayBan, StringFormat='{}{0:dd/MM/yyyy HH:mm}'}" Width="2*"/>
+                        <DataGridTextColumn Header="Khách hàng" Binding="{Binding KhachHang}" Width="2*"/>
+                        <DataGridTextColumn Header="Nhân viên" Binding="{Binding NhanVien}" Width="2*"/>
+                        <DataGridTextColumn Header="Tổng tiền" Binding="{Binding TongTien, StringFormat='{}{0:N0}'}" Width="2*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </GroupBox>
+        </Grid>
+    </Grid>
+</UserControl>
