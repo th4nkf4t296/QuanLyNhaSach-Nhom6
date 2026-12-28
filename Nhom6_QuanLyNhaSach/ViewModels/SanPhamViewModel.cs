@@ -28,18 +28,18 @@ namespace Nhom6_QuanLyNhaSach.ViewModels
             {
                 _selectedSanPham = value;
                 OnPropertyChanged();
-                if (SelectedSanPham != null)
+                if (_selectedSanPham != null)
                 {
-                    MaSanPham = SelectedSanPham.MaSanPham;
-                    TenSanPham = SelectedSanPham.TenSanPham;
-                    SelectedLoai = DanhSachLoai.FirstOrDefault(x => x.MaLoai == SelectedSanPham.MaLoai);
-                    SelectedNCC = DanhSachNCC.FirstOrDefault(x => x.MaNCC == SelectedSanPham.MaNCC);
-                    TacGia = SelectedSanPham.TacGia;
-                    NamXuatBan = SelectedSanPham.NamXuatBan?.ToString();
-                    DonViTinh = SelectedSanPham.DonViTinh;
-                    GiaNhap = SelectedSanPham.GiaNhap;
-                    GiaBan = SelectedSanPham.GiaBan;
-                    HinhAnh = SelectedSanPham.HinhAnh;
+                    MaSanPham = _selectedSanPham.MaSanPham;
+                    TenSanPham = _selectedSanPham.TenSanPham;
+                    SelectedLoai = DanhSachLoai?.FirstOrDefault(x => x.MaLoai == _selectedSanPham.MaLoai);
+                    SelectedNCC = DanhSachNCC?.FirstOrDefault(x => x.MaNCC == _selectedSanPham.MaNCC);
+                    TacGia = _selectedSanPham.TacGia;
+                    NamXuatBan = _selectedSanPham.NamXuatBan?.ToString();
+                    DonViTinh = _selectedSanPham.DonViTinh;
+                    GiaNhap = _selectedSanPham.GiaNhap;
+                    GiaBan = _selectedSanPham.GiaBan;
+                    HinhAnh = _selectedSanPham.HinhAnh;
                 }
             }
         }
@@ -55,7 +55,6 @@ namespace Nhom6_QuanLyNhaSach.ViewModels
         private decimal _giaBan; public decimal GiaBan { get => _giaBan; set { _giaBan = value; OnPropertyChanged(); } }
         private string _hinhAnh; public string HinhAnh { get => _hinhAnh; set { _hinhAnh = value; OnPropertyChanged(); } }
 
-        // Biến tìm kiếm
         private string _tuKhoaTimKiem; public string TuKhoaTimKiem { get => _tuKhoaTimKiem; set { _tuKhoaTimKiem = value; OnPropertyChanged(); } }
         private LoaiSanPham _loaiTimKiem; public LoaiSanPham LoaiTimKiem { get => _loaiTimKiem; set { _loaiTimKiem = value; OnPropertyChanged(); } }
 
@@ -69,90 +68,159 @@ namespace Nhom6_QuanLyNhaSach.ViewModels
         {
             LoadData();
 
-            AddCommand = new RelayCommand(o => {
-                if (string.IsNullOrWhiteSpace(MaSanPham) || string.IsNullOrWhiteSpace(TenSanPham) || SelectedLoai == null || SelectedNCC == null)
+            AddCommand = new RelayCommand(_ => ExecuteSave(isUpdate: false));
+            UpdateCommand = new RelayCommand(_ => ExecuteSave(isUpdate: true));
+
+            DeleteCommand = new RelayCommand(_ =>
+            {
+                if (SelectedSanPham == null) return;
+                var ok = MessageBox.Show(
+                    $"Bạn chắc chắn muốn ngưng bán / xóa sách '{SelectedSanPham.TenSanPham}' ({SelectedSanPham.MaSanPham})?",
+                    "Xác nhận xóa", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (ok != MessageBoxResult.Yes) return;
+
+                try
                 {
-                    MessageBox.Show("Vui lòng nhập đầy đủ thông tin bắt buộc!");
-                    return;
-                }
-                using (var context = new QLNhaSachEntities())
-                {
-                    if (context.SanPham.Any(x => x.MaSanPham == MaSanPham)) { MessageBox.Show("Mã sản phẩm đã tồn tại!"); return; }
-                    int? namXB = null; if (int.TryParse(NamXuatBan, out int n)) namXB = n;
-                    var sp = new SanPham
+                    using (var context = new QLNhaSachEntities())
                     {
-                        MaSanPham = MaSanPham, TenSanPham = TenSanPham,
-                        MaLoai = SelectedLoai.MaLoai, MaNCC = SelectedNCC.MaNCC,
-                        TacGia = TacGia, NamXuatBan = namXB, DonViTinh = DonViTinh,
-                        GiaNhap = GiaNhap, GiaBan = GiaBan, HinhAnh = HinhAnh, TrangThai = true
-                    };
-                    context.SanPham.Add(sp);
-                    context.SaveChanges();
+                        var sp = context.SanPham.Find(SelectedSanPham.MaSanPham);
+                        if (sp != null)
+                        {
+                            sp.TrangThai = false;
+                            context.SaveChanges();
+                        }
+                    }
                     LoadData();
-                    MessageBox.Show("Thêm thành công!");
+                    ClearForm();
+                    MessageBox.Show("Đã ẩn sản phẩm khỏi danh mục đang bán.", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
-            });
-
-            UpdateCommand = new RelayCommand(o => {
-                if (SelectedSanPham == null) return;
-                using (var context = new QLNhaSachEntities())
+                catch (Exception ex)
                 {
-                    var sp = context.SanPham.Find(SelectedSanPham.MaSanPham);
-                    if (sp != null)
-                    {
-                        sp.TenSanPham = TenSanPham;
-                        sp.MaLoai = SelectedLoai.MaLoai;
-                        sp.MaNCC = SelectedNCC.MaNCC;
-                        sp.TacGia = TacGia;
-                        int? namXB = null; if (int.TryParse(NamXuatBan, out int n)) namXB = n;
-                        sp.NamXuatBan = namXB;
-                        sp.DonViTinh = DonViTinh;
-                        sp.GiaNhap = GiaNhap;
-                        sp.GiaBan = GiaBan;
-                        sp.HinhAnh = HinhAnh;
-                        context.SaveChanges();
-                        LoadData();
-                        MessageBox.Show("Cập nhật thành công!");
-                    }
+                    MessageBox.Show("Lỗi xóa sản phẩm: " + ex.Message, "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             });
 
-            DeleteCommand = new RelayCommand(o => {
-                if (SelectedSanPham == null) return;
-                using (var context = new QLNhaSachEntities())
-                {
-                    var sp = context.SanPham.Find(SelectedSanPham.MaSanPham);
-                    if (sp != null)
-                    {
-                        sp.TrangThai = false; // Soft delete
-                        context.SaveChanges();
-                        LoadData();
-                    }
-                }
-            });
-
-            TimKiemCommand = new RelayCommand(o => {
+            TimKiemCommand = new RelayCommand(_ =>
+            {
                 using (var context = new QLNhaSachEntities())
                 {
                     var query = context.SanPham.Include("LoaiSanPham").Include("NhaCungCap").Where(x => x.TrangThai == true).AsQueryable();
-                    
                     if (!string.IsNullOrWhiteSpace(TuKhoaTimKiem))
-                        query = query.Where(x => x.TenSanPham.Contains(TuKhoaTimKiem) || x.TacGia.Contains(TuKhoaTimKiem));
-                    
-                    if (LoaiTimKiem != null && LoaiTimKiem.MaLoai != 0) // MaLoai == 0 is "Tất cả"
+                    {
+                        string kw = TuKhoaTimKiem.Trim();
+                        query = query.Where(x => x.MaSanPham.Contains(kw) || x.TenSanPham.Contains(kw) || (x.TacGia != null && x.TacGia.Contains(kw)));
+                    }
+                    if (LoaiTimKiem != null && LoaiTimKiem.MaLoai != 0)
                         query = query.Where(x => x.MaLoai == LoaiTimKiem.MaLoai);
-                        
+
                     DanhSachSanPham = new ObservableCollection<SanPham>(query.ToList());
                 }
             });
 
-            ChonAnhCommand = new RelayCommand(o => {
-                OpenFileDialog ofd = new OpenFileDialog { Filter = "Image files|*.jpg;*.png;*.jpeg" };
-                if (ofd.ShowDialog() == true)
-                {
-                    HinhAnh = ofd.FileName;
-                }
+            ChonAnhCommand = new RelayCommand(_ =>
+            {
+                var ofd = new OpenFileDialog { Filter = "Image files|*.jpg;*.png;*.jpeg;*.webp" };
+                if (ofd.ShowDialog() == true) HinhAnh = ofd.FileName;
             });
+        }
+
+        private void ExecuteSave(bool isUpdate)
+        {
+            if (isUpdate && SelectedSanPham == null)
+            {
+                MessageBox.Show("Vui lòng chọn một sản phẩm để cập nhật!", "Chú ý", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            string ma = (MaSanPham ?? "").Trim();
+            string ten = (TenSanPham ?? "").Trim();
+            if (string.IsNullOrEmpty(ma) || string.IsNullOrEmpty(ten) || SelectedLoai == null || SelectedNCC == null)
+            {
+                MessageBox.Show("Vui lòng nhập đầy đủ Mã sách, Tên sách, Thể loại và Nhà cung cấp!", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (GiaNhap < 0 || GiaBan <= 0)
+            {
+                MessageBox.Show("Giá nhập không được âm và Giá bán phải lớn hơn 0₫!", "Ràng buộc giá", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (GiaBan < GiaNhap)
+            {
+                var ok = MessageBox.Show(
+                    $"Cảnh báo: Giá bán ({GiaBan:N0}₫) đang THẤP HƠN giá nhập ({GiaNhap:N0}₫ — bán lỗ).\nBạn vẫn muốn lưu?",
+                    "Cảnh báo giá bán", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (ok != MessageBoxResult.Yes) return;
+            }
+
+            int? namXB = null;
+            if (!string.IsNullOrWhiteSpace(NamXuatBan))
+            {
+                if (!int.TryParse(NamXuatBan.Trim(), out int n) || n < 1900 || n > DateTime.Now.Year + 1)
+                {
+                    MessageBox.Show($"Năm xuất bản phải nằm trong khoảng 1900–{DateTime.Now.Year + 1}!", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                namXB = n;
+            }
+
+            try
+            {
+                using (var context = new QLNhaSachEntities())
+                {
+                    if (!isUpdate)
+                    {
+                        if (context.SanPham.Any(x => x.MaSanPham == ma))
+                        {
+                            MessageBox.Show($"Mã sản phẩm '{ma}' đã tồn tại!", "Trùng mã", MessageBoxButton.OK, MessageBoxImage.Warning);
+                            return;
+                        }
+                        context.SanPham.Add(new SanPham
+                        {
+                            MaSanPham = ma,
+                            TenSanPham = ten,
+                            MaLoai = SelectedLoai.MaLoai,
+                            MaNCC = SelectedNCC.MaNCC,
+                            TacGia = TacGia?.Trim(),
+                            NamXuatBan = namXB,
+                            DonViTinh = string.IsNullOrWhiteSpace(DonViTinh) ? "Quyển" : DonViTinh.Trim(),
+                            GiaNhap = GiaNhap,
+                            GiaBan = GiaBan,
+                            HinhAnh = HinhAnh,
+                            TrangThai = true
+                        });
+                    }
+                    else
+                    {
+                        var sp = context.SanPham.Find(SelectedSanPham.MaSanPham);
+                        if (sp == null) return;
+                        sp.TenSanPham = ten;
+                        sp.MaLoai = SelectedLoai.MaLoai;
+                        sp.MaNCC = SelectedNCC.MaNCC;
+                        sp.TacGia = TacGia?.Trim();
+                        sp.NamXuatBan = namXB;
+                        sp.DonViTinh = string.IsNullOrWhiteSpace(DonViTinh) ? "Quyển" : DonViTinh.Trim();
+                        sp.GiaNhap = GiaNhap;
+                        sp.GiaBan = GiaBan;
+                        sp.HinhAnh = HinhAnh;
+                    }
+                    context.SaveChanges();
+                }
+                LoadData();
+                if (!isUpdate) ClearForm();
+                MessageBox.Show(isUpdate ? "Cập nhật sản phẩm thành công!" : "Thêm sản phẩm thành công!", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi lưu dữ liệu: " + ex.Message, "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void ClearForm()
+        {
+            SelectedSanPham = null;
+            MaSanPham = TenSanPham = TacGia = NamXuatBan = DonViTinh = HinhAnh = "";
+            GiaNhap = GiaBan = 0;
+            SelectedLoai = null;
+            SelectedNCC = null;
         }
 
         private void LoadData()
@@ -164,7 +232,6 @@ namespace Nhom6_QuanLyNhaSach.ViewModels
                 DanhSachLoai = new ObservableCollection<LoaiSanPham>(loaiList);
                 DanhSachNCC = new ObservableCollection<NhaCungCap>(context.NhaCungCap.ToList());
 
-                // Khởi tạo List tìm kiếm có thêm "Tất cả"
                 var timKiemLoaiList = loaiList.ToList();
                 timKiemLoaiList.Insert(0, new LoaiSanPham { MaLoai = 0, TenLoai = "Tất cả" });
                 LoaiTimKiem = timKiemLoaiList[0];

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
 using Nhom6_QuanLyNhaSach.Commands;
@@ -10,7 +11,8 @@ namespace Nhom6_QuanLyNhaSach.ViewModels
 {
     public class NhanVienViewModel : BaseViewModel
     {
-        private QLNhaSachEntities _context;
+        private static readonly Regex PhoneRegex = new Regex(@"^0\d{9,10}$");
+        private static readonly Regex UsernameRegex = new Regex(@"^[a-zA-Z0-9_]{3,30}$");
 
         private ObservableCollection<NhanVien> _danhSachNhanVien;
         public ObservableCollection<NhanVien> DanhSachNhanVien { get => _danhSachNhanVien; set { _danhSachNhanVien = value; OnPropertyChanged(); } }
@@ -127,40 +129,74 @@ namespace Nhom6_QuanLyNhaSach.ViewModels
             });
 
             AddCommand = new RelayCommand(o => {
-                if (string.IsNullOrWhiteSpace(MaNhanVien) || string.IsNullOrWhiteSpace(HoTen) || SelectedVaiTro == null)
+                string ma = (MaNhanVien ?? "").Trim();
+                string ten = (HoTen ?? "").Trim();
+                string user = (TenDangNhap ?? "").Trim();
+                string sdt = (SoDienThoai ?? "").Trim();
+
+                if (string.IsNullOrWhiteSpace(ma) || string.IsNullOrWhiteSpace(ten) || SelectedVaiTro == null)
                 {
                     MessageBox.Show("Vui lòng nhập đầy đủ Mã, Họ tên và Chọn Vai trò!", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
-
-                using (var context = new QLNhaSachEntities())
+                if (!UsernameRegex.IsMatch(user))
                 {
-                    var checkExist = context.NhanVien.FirstOrDefault(x => x.MaNhanVien == MaNhanVien || x.TenDangNhap == TenDangNhap);
-                    if (checkExist != null)
-                    {
-                        MessageBox.Show("Mã nhân viên hoặc Tên đăng nhập đã tồn tại!", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
-                        return;
-                    }
+                    MessageBox.Show("Tên đăng nhập phải từ 3–30 ký tự, chỉ gồm chữ/số/gạch dưới (không khoảng trắng)!", "Ràng buộc tài khoản", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                if (!string.IsNullOrEmpty(sdt) && !PhoneRegex.IsMatch(sdt))
+                {
+                    MessageBox.Show("Số điện thoại không hợp lệ (bắt đầu bằng 0, gồm 10–11 chữ số)!", "Ràng buộc SĐT", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                int age = DateTime.Today.Year - NgaySinh.Year;
+                if (age < 16 || age > 75)
+                {
+                    MessageBox.Show("Tuổi nhân viên phải nằm trong khoảng 16–75 tuổi!", "Ràng buộc ngày sinh", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(MatKhauMoi))
+                {
+                    var ok = MessageBox.Show("Bạn đang để trống mật khẩu — hệ thống sẽ gán mật khẩu mặc định '123456'.\nTiếp tục?",
+                        "Cảnh báo bảo mật", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                    if (ok != MessageBoxResult.Yes) return;
+                }
 
-                    var nv = new NhanVien
+                try
+                {
+                    using (var context = new QLNhaSachEntities())
                     {
-                        MaNhanVien = MaNhanVien,
-                        HoTen = HoTen,
-                        GioiTinh = IsMale ? "Nam" : "Nữ",
-                        NgaySinh = NgaySinh,
-                        SoDienThoai = SoDienThoai,
-                        DiaChi = DiaChi,
-                        TenDangNhap = TenDangNhap,
-                        MatKhau = string.IsNullOrWhiteSpace(MatKhauMoi) ? "123456" : MatKhauMoi,
-                        TrangThai = TrangThai,
-                        MaVaiTro = SelectedVaiTro.MaVaiTro
-                    };
-                    
-                    context.NhanVien.Add(nv);
-                    context.SaveChanges();
-                    MessageBox.Show("Thêm nhân viên thành công!", "Thông báo");
+                        var checkExist = context.NhanVien.FirstOrDefault(x => x.MaNhanVien == ma || x.TenDangNhap == user);
+                        if (checkExist != null)
+                        {
+                            MessageBox.Show("Mã nhân viên hoặc Tên đăng nhập đã tồn tại!", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
+                            return;
+                        }
+
+                        var nv = new NhanVien
+                        {
+                            MaNhanVien = ma,
+                            HoTen = ten,
+                            GioiTinh = IsMale ? "Nam" : "Nữ",
+                            NgaySinh = NgaySinh,
+                            SoDienThoai = sdt,
+                            DiaChi = DiaChi?.Trim(),
+                            TenDangNhap = user,
+                            MatKhau = string.IsNullOrWhiteSpace(MatKhauMoi) ? "123456" : MatKhauMoi,
+                            TrangThai = TrangThai,
+                            MaVaiTro = SelectedVaiTro.MaVaiTro
+                        };
+
+                        context.NhanVien.Add(nv);
+                        context.SaveChanges();
+                    }
                     LoadData();
                     ClearFormCommand.Execute(null);
+                    MessageBox.Show("Thêm nhân viên thành công!", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Lỗi thêm nhân viên: " + ex.Message, "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             });
 

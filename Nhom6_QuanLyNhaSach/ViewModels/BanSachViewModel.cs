@@ -1,12 +1,12 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Data.Entity;
 using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using Nhom6_QuanLyNhaSach.Commands;
 using Nhom6_QuanLyNhaSach.Helpers;
 using Nhom6_QuanLyNhaSach.Models;
-using System.Data.Entity;
 
 namespace Nhom6_QuanLyNhaSach.ViewModels
 {
@@ -15,10 +15,10 @@ namespace Nhom6_QuanLyNhaSach.ViewModels
         public string MaSanPham { get; set; }
         public string TenSach { get; set; }
         private int _soLuong;
-        public int SoLuong 
-        { 
-            get => _soLuong; 
-            set { _soLuong = value; OnPropertyChanged(); OnPropertyChanged(nameof(ThanhTien)); } 
+        public int SoLuong
+        {
+            get => _soLuong;
+            set { _soLuong = value; OnPropertyChanged(); OnPropertyChanged(nameof(ThanhTien)); }
         }
         public decimal DonGia { get; set; }
         public decimal ThanhTien => SoLuong * DonGia;
@@ -26,46 +26,34 @@ namespace Nhom6_QuanLyNhaSach.ViewModels
 
     public class BanSachViewModel : BaseViewModel
     {
-        private QLNhaSachEntities _context;
-
         public ObservableCollection<SanPham> DS_Sach { get; set; }
         public ObservableCollection<KhachHang> DS_KhachHang { get; set; }
         public ObservableCollection<ChiTietGioHang> GioHang { get; set; } = new ObservableCollection<ChiTietGioHang>();
 
         private SanPham _selectedSach;
-        public SanPham SelectedSach 
-        { 
-            get => _selectedSach; 
-            set 
-            { 
-                _selectedSach = value; 
-                if (value != null) 
-                {
-                    DonGia = value.GiaBan;
-                    SoLuong = 1;
-                }
-                OnPropertyChanged(); 
-            } 
+        public SanPham SelectedSach
+        {
+            get => _selectedSach;
+            set
+            {
+                _selectedSach = value;
+                if (value != null) { DonGia = value.GiaBan; SoLuong = 1; }
+                OnPropertyChanged();
+            }
         }
 
         private KhachHang _selectedKhachHang;
         public KhachHang SelectedKhachHang { get => _selectedKhachHang; set { _selectedKhachHang = value; OnPropertyChanged(); } }
-
         private string _tenKhachVangLai;
         public string TenKhachVangLai { get => _tenKhachVangLai; set { _tenKhachVangLai = value; OnPropertyChanged(); } }
-
         private string _maHDB;
         public string MaHDB { get => _maHDB; set { _maHDB = value; OnPropertyChanged(); } }
-
-        private int _soLuong = 1; 
+        private int _soLuong = 1;
         public int SoLuong { get => _soLuong; set { _soLuong = value; OnPropertyChanged(); } }
-        
-        private decimal _donGia; 
+        private decimal _donGia;
         public decimal DonGia { get => _donGia; set { _donGia = value; OnPropertyChanged(); } }
-        
-        private decimal _tongTien; 
+        private decimal _tongTien;
         public decimal TongTien { get => _tongTien; set { _tongTien = value; OnPropertyChanged(); } }
-
         public bool CanThanhToan => GioHang.Count > 0;
 
         public ICommand ThemVaoGioCommand { get; set; }
@@ -79,143 +67,153 @@ namespace Nhom6_QuanLyNhaSach.ViewModels
         {
             LoadData();
 
-            TaoMaTuDongCommand = new RelayCommand(o => {
-                _context = new QLNhaSachEntities();
-                MaHDB = TaoMaHoaDonBan(DateTime.Now, _context);
+            TaoMaTuDongCommand = new RelayCommand(_ =>
+            {
+                using (var db = new QLNhaSachEntities())
+                    MaHDB = TaoMaHoaDonBan(DateTime.Now, db);
             });
 
-            ClearKhachHangCommand = new RelayCommand(o => {
-                SelectedKhachHang = null;
+            ClearKhachHangCommand = new RelayCommand(_ => SelectedKhachHang = null);
+
+            ThemVaoGioCommand = new RelayCommand(_ =>
+            {
+                if (SelectedSach == null || SoLuong <= 0 || DonGia <= 0)
+                {
+                    MessageBox.Show("Vui lòng chọn sách, nhập số lượng > 0 và đơn giá hợp lệ!", "Cảnh báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                var existing = GioHang.FirstOrDefault(x => x.MaSanPham == SelectedSach.MaSanPham);
+                int totalQty = SoLuong + (existing?.SoLuong ?? 0);
+                if (totalQty > SelectedSach.SoLuongTon)
+                {
+                    MessageBox.Show($"Tổng số lượng ({totalQty}) vượt quá tồn kho hiện tại ({SelectedSach.SoLuongTon})!", "Cảnh báo tồn kho", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                if (existing != null)
+                    existing.SoLuong = totalQty;
+                else
+                    GioHang.Add(new ChiTietGioHang { MaSanPham = SelectedSach.MaSanPham, TenSach = SelectedSach.TenSanPham, SoLuong = SoLuong, DonGia = DonGia });
+
+                UpdateTongTien();
             });
 
-            ThemVaoGioCommand = new RelayCommand(o => {
-                if (SelectedSach == null || SoLuong <= 0) 
-                {
-                    MessageBox.Show("Vui lòng chọn sản phẩm và nhập số lượng hợp lệ!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
+            XoaKhoiGioCommand = new RelayCommand(o =>
+            {
+                if (o is ChiTietGioHang ct) { GioHang.Remove(ct); UpdateTongTien(); }
+            });
 
-                if (SelectedSach.SoLuongTon < SoLuong)
+            HuyGiaoDichCommand = new RelayCommand(_ =>
+            {
+                if (GioHang.Count > 0)
                 {
-                    MessageBox.Show($"Sản phẩm này chỉ còn {SelectedSach.SoLuongTon} quyển trong kho!", "Cảnh báo", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
+                    var ok = MessageBox.Show("Hủy giỏ hàng hiện tại sẽ xóa toàn bộ sách đã chọn. Tiếp tục?",
+                        "Xác nhận hủy", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                    if (ok != MessageBoxResult.Yes) return;
                 }
+                ResetForm();
+            });
 
-                var item = GioHang.FirstOrDefault(x => x.MaSanPham == SelectedSach.MaSanPham);
-                if (item != null)
+            ThanhToanCommand = new RelayCommand(_ => ExecuteThanhToan());
+        }
+
+        private void ExecuteThanhToan()
+        {
+            if (!CanThanhToan) return;
+            string ma = (MaHDB ?? "").Trim();
+            if (string.IsNullOrEmpty(ma))
+            {
+                MessageBox.Show("Vui lòng nhập hoặc tạo Mã Hóa Đơn!", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (SelectedKhachHang == null && string.IsNullOrWhiteSpace(TenKhachVangLai))
+            {
+                MessageBox.Show("Vui lòng chọn Khách hàng hoặc nhập Tên khách vãng lai!", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            try
+            {
+                using (var db = new QLNhaSachEntities())
+                using (var tx = db.Database.BeginTransaction())
                 {
-                    if (item.SoLuong + SoLuong > SelectedSach.SoLuongTon)
+                    if (db.HoaDonBan.Any(h => h.MaHDB == ma))
                     {
-                        MessageBox.Show($"Tổng số lượng trong giỏ vượt quá số lượng tồn ({SelectedSach.SoLuongTon})!", "Cảnh báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        MessageBox.Show($"Mã hóa đơn '{ma}' đã tồn tại! Hãy bấm tạo mã tự động.", "Trùng mã hóa đơn", MessageBoxButton.OK, MessageBoxImage.Warning);
                         return;
                     }
-                    item.SoLuong += SoLuong;
-                }
-                else
-                {
-                    GioHang.Add(new ChiTietGioHang 
-                    { 
-                        MaSanPham = SelectedSach.MaSanPham,
-                        TenSach = SelectedSach.TenSanPham, 
-                        SoLuong = SoLuong, 
-                        DonGia = DonGia 
-                    });
-                }
 
-                UpdateTongTien();
-            });
-
-            XoaKhoiGioCommand = new RelayCommand(o => {
-                if (o is ChiTietGioHang ct)
-                {
-                    GioHang.Remove(ct);
-                    UpdateTongTien();
-                }
-            });
-
-            HuyGiaoDichCommand = new RelayCommand(o => {
-                GioHang.Clear();
-                UpdateTongTien();
-                SelectedKhachHang = null;
-                TenKhachVangLai = "";
-                SelectedSach = null;
-                SoLuong = 1;
-                MaHDB = "";
-            });
-
-            ThanhToanCommand = new RelayCommand(o => {
-                if (!CanThanhToan) return;
-
-                if (string.IsNullOrWhiteSpace(MaHDB))
-                {
-                    MessageBox.Show("Vui lòng nhập hoặc tạo Mã Hóa Đơn!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
-                if (SelectedKhachHang == null && string.IsNullOrWhiteSpace(TenKhachVangLai))
-                {
-                    MessageBox.Show("Vui lòng chọn Khách hàng hoặc nhập Tên khách vãng lai!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
-                try
-                {
-                    _context = new QLNhaSachEntities();
-                    
-                    DateTime ngayht = DateTime.Now;
-
-                    HoaDonBan hdb = new HoaDonBan
+                    db.HoaDonBan.Add(new HoaDonBan
                     {
-                        MaHDB = MaHDB,
+                        MaHDB = ma,
                         MaNhanVien = UserSession.MaNV,
                         MaKhachHang = SelectedKhachHang?.MaKhachHang,
-                        TenKhachVangLai = SelectedKhachHang == null ? TenKhachVangLai : null,
-                        NgayBan = ngayht,
+                        TenKhachVangLai = SelectedKhachHang == null ? TenKhachVangLai.Trim() : null,
+                        NgayBan = DateTime.Now,
                         TongTien = TongTien,
                         TienKhachDua = TongTien,
                         TienTraLai = 0,
                         GhiChu = "Bán hàng"
-                    };
+                    });
 
-                    _context.HoaDonBan.Add(hdb);
-
+                    string lowStockNotes = "";
                     foreach (var item in GioHang)
                     {
-                        ChiTietHoaDonBan ct = new ChiTietHoaDonBan
+                        var sp = db.SanPham.Find(item.MaSanPham);
+                        if (sp == null || sp.SoLuongTon < item.SoLuong)
                         {
-                            MaHDB = MaHDB,
+                            tx.Rollback();
+                            MessageBox.Show($"Không đủ tồn kho cho '{item.TenSach}' (chỉ còn {sp?.SoLuongTon ?? 0} quyển).", "Giao dịch bị hủy", MessageBoxButton.OK, MessageBoxImage.Error);
+                            return;
+                        }
+                        sp.SoLuongTon -= item.SoLuong;
+                        if (sp.SoLuongTon <= 5) lowStockNotes += $"\n• {sp.TenSanPham}: còn {sp.SoLuongTon} quyển";
+
+                        db.ChiTietHoaDonBan.Add(new ChiTietHoaDonBan
+                        {
+                            MaHDB = ma,
                             MaSanPham = item.MaSanPham,
                             SoLuong = item.SoLuong,
                             DonGiaBan = item.DonGia,
                             ThanhTien = item.ThanhTien
-                        };
-                        _context.ChiTietHoaDonBan.Add(ct);
-
-                        var sp = _context.SanPham.Find(item.MaSanPham);
-                        if (sp != null)
-                        {
-                            sp.SoLuongTon -= item.SoLuong;
-                        }
+                        });
                     }
 
-                    _context.SaveChanges();
-                    MessageBox.Show($"Thanh toán thành công!\nMã hóa đơn: {MaHDB}", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
-                    
-                    HuyGiaoDichCommand.Execute(null);
+                    db.SaveChanges();
+                    tx.Commit();
+
+                    string msg = $"Thanh toán thành công!\nMã hóa đơn: {ma}\nTổng tiền: {TongTien:N0}₫";
+                    if (!string.IsNullOrEmpty(lowStockNotes))
+                        msg += "\n\nCảnh báo sách sắp hết hàng:" + lowStockNotes;
+                    MessageBox.Show(msg, "Thành công", MessageBoxButton.OK, string.IsNullOrEmpty(lowStockNotes) ? MessageBoxImage.Information : MessageBoxImage.Warning);
+
+                    ResetForm();
                     LoadData();
                 }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Lỗi khi thanh toán: " + ex.Message, "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi khi thanh toán: " + ex.Message, "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void ResetForm()
+        {
+            GioHang.Clear();
+            UpdateTongTien();
+            SelectedKhachHang = null;
+            TenKhachVangLai = "";
+            SelectedSach = null;
+            SoLuong = 1;
+            MaHDB = "";
         }
 
         private void LoadData()
         {
-            _context = new QLNhaSachEntities();
-            DS_Sach = new ObservableCollection<SanPham>(_context.SanPham.Where(x => x.TrangThai == true).ToList());
-            DS_KhachHang = new ObservableCollection<KhachHang>(_context.KhachHang.ToList());
+            using (var db = new QLNhaSachEntities())
+            {
+                DS_Sach = new ObservableCollection<SanPham>(db.SanPham.Where(x => x.TrangThai == true).ToList());
+                DS_KhachHang = new ObservableCollection<KhachHang>(db.KhachHang.ToList());
+            }
             OnPropertyChanged(nameof(DS_Sach));
             OnPropertyChanged(nameof(DS_KhachHang));
         }
@@ -228,37 +226,17 @@ namespace Nhom6_QuanLyNhaSach.ViewModels
 
         private string TaoMaHoaDonBan(DateTime ngayht, QLNhaSachEntities db)
         {
-            var dsHDB = db.HoaDonBan.Where(t => DbFunctions.TruncateTime(t.NgayBan) == ngayht.Date).ToList();
-
-            string maHDB = "";
             string dateStr = ngayht.ToString("ddMMyyyy");
+            var last = db.HoaDonBan
+                .Where(t => DbFunctions.TruncateTime(t.NgayBan) == ngayht.Date)
+                .OrderByDescending(t => t.MaHDB)
+                .Select(t => t.MaHDB)
+                .FirstOrDefault();
 
-            if (dsHDB == null || dsHDB.Count == 0)
-            {
-                maHDB = "HDB" + dateStr + "001";
-            }
-            else
-            {
-                var hdbCuoiCung = dsHDB.OrderByDescending(t => t.MaHDB).FirstOrDefault();
-                string maCuoiCung = hdbCuoiCung.MaHDB;
-                
-                int stt = 1;
-                if (maCuoiCung.Length >= 14)
-                {
-                    if (int.TryParse(maCuoiCung.Substring(11), out int parsedStt))
-                    {
-                        stt = parsedStt + 1;
-                    }
-                }
-
-                if (stt < 10)
-                    maHDB = "HDB" + dateStr + "00" + stt;
-                else if (stt < 100)
-                    maHDB = "HDB" + dateStr + "0" + stt;
-                else
-                    maHDB = "HDB" + dateStr + stt;
-            }
-            return maHDB;
+            int stt = 1;
+            if (!string.IsNullOrEmpty(last) && last.Length >= 14 && int.TryParse(last.Substring(11), out int parsed))
+                stt = parsed + 1;
+            return $"HDB{dateStr}{stt:000}";
         }
     }
 }
